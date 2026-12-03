@@ -75,6 +75,7 @@ export type SyncQueueEntry = {
   createdAt: string
   retries: number
   synced: boolean
+  clientToken?: string
 }
 
 const SYNC_STORE = 'sync_queue'
@@ -121,6 +122,29 @@ export async function getPendingSyncs(): Promise<SyncQueueEntry[]> {
     request.onsuccess = () => {
       db.close()
       resolve(request.result.filter((e: SyncQueueEntry) => !e.synced))
+    }
+    request.onerror = () => {
+      db.close()
+      reject(request.error)
+    }
+  })
+}
+
+/**
+ * 按客户端幂等令牌查找队列项（含已同步），用于拦截重试/重复提交，
+ * 保证同一份样本或回执只入队一次。
+ */
+export async function findSyncByToken(clientToken: string): Promise<SyncQueueEntry | null> {
+  if (!clientToken) return null
+  const db = await openSyncDB()
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(SYNC_STORE, 'readonly')
+    const store = tx.objectStore(SYNC_STORE)
+    const request = store.getAll()
+    request.onsuccess = () => {
+      db.close()
+      const hit = (request.result as SyncQueueEntry[]).find((e) => e.clientToken === clientToken) ?? null
+      resolve(hit)
     }
     request.onerror = () => {
       db.close()

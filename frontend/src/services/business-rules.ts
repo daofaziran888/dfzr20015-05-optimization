@@ -7,6 +7,9 @@
 // 病虫害发生程度分级
 export type PestSeverity = '轻度' | '中度' | '重度'
 
+// 分级规则版本：首测与复测必须沿用同一版本，处置口径不得前后不一致。
+export const GRADING_RULE_VERSION = '病虫害分级规则 v2.0'
+
 // 发生程度 → 推荐处理
 const SEVERITY_TREATMENT_MAP: Record<PestSeverity, string[]> = {
   '轻度': ['物理防治', '生物防治'],
@@ -14,9 +17,39 @@ const SEVERITY_TREATMENT_MAP: Record<PestSeverity, string[]> = {
   '重度': ['高效化学药剂', '应急处理', '隔离处理'],
 }
 
+// 各级别对应的量化分级阈值与处置口径，明确中度与重度的处置分界。
+export interface SeverityThreshold {
+  level: PestSeverity
+  gradingRule: string
+  disposition: string
+  responseLimit: string
+}
+
+export const SEVERITY_THRESHOLDS: Record<PestSeverity, SeverityThreshold> = {
+  '轻度': {
+    level: '轻度',
+    gradingRule: '百丛虫量低于500头，或病株率低于5%',
+    disposition: '以田间巡查和物理、生物防治为主，不启动化学应急施药',
+    responseLimit: '纳入常规巡查，7日内复查',
+  },
+  '中度': {
+    level: '中度',
+    gradingRule: '百丛虫量500头至1500头，或病株率5%至15%（含边界）',
+    disposition: '启动化学防治：低毒化学药剂搭配生物农药，留存执行回执',
+    responseLimit: '24小时内安排施药并回填执行回执',
+  },
+  '重度': {
+    level: '重度',
+    gradingRule: '百丛虫量超过1500头，或病株率达到15%及以上',
+    disposition: '启动应急处置：高效化学药剂、应急处理并隔离处理，安排专人接手后续防治',
+    responseLimit: '12小时内接手处置，未完成动作持续跟进入手人',
+  },
+}
+
 /**
  * 根据病虫害发生程度推荐植保措施
  * 病虫害模块 (pest) -> 植保措施模块 (treatment)
+ * 首测、复测共用同一份映射，保证处置口径一致。
  */
 export function recommendTreatment(severity: PestSeverity): string[] {
   return SEVERITY_TREATMENT_MAP[severity] ?? []

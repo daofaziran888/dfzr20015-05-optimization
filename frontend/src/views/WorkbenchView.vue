@@ -47,7 +47,12 @@
       </thead>
       <tbody>
         <tr v-for="row in rows" :key="String(row.id)" :data-testid="`row-${row.id}`" :data-status="String(row.status)">
-          <td v-for="column in meta.fields" :key="column">{{ row[column] ?? '—' }}</td>
+          <td v-for="column in meta.fields" :key="column">
+            <template v-if="column === '发生程度' && isMissingSeverity(row[column])">
+              <span class="pending-severity" :data-testid="`pending-severity-${row.id}`">待补</span>
+            </template>
+            <template v-else>{{ row[column] ?? '—' }}</template>
+          </td>
           <td>{{ row.status }}</td>
           <td class="row-actions">
             <button
@@ -69,6 +74,9 @@
         </tr>
       </tbody>
     </table></div>
+
+    <PestReviewPanel v-if="meta.key === 'pest'" @notice="showNotice" />
+    <TreatmentTracePanel v-if="meta.key === 'treatment'" @notice="showNotice" />
 
     <div v-if="showCreate" class="modal-backdrop" data-testid="create-modal">
       <form class="modal" @submit.prevent="submitCreate">
@@ -104,6 +112,9 @@ import {
   runAction as applyAction,
 } from '@/api/local-service'
 import type { EntryRow } from '@/data/types'
+import PestReviewPanel from '@/components/PestReviewPanel.vue'
+import TreatmentTracePanel from '@/components/TreatmentTracePanel.vue'
+import { PENDING_SEVERITY } from '@/services/pest-review'
 
 const props = defineProps<{ moduleKey: string }>()
 const meta = moduleMeta(props.moduleKey)
@@ -115,6 +126,21 @@ const filterFields = meta.fields.slice(0, 3)
 const showCreate = ref(false)
 const creating = ref(false)
 const createValues = ref<Record<string, string>>({})
+
+/** 发生程度留空的样本显示「待补」，不按轻度参与任何建议。 */
+function isMissingSeverity(value: unknown): boolean {
+  return value === undefined || value === null || String(value).trim() === '' || String(value).trim() === PENDING_SEVERITY
+}
+
+function showNotice(message: string, error = false) {
+  errorMessage.value = error ? message : ''
+  if (!error) {
+    window.setTimeout(() => {
+      if (errorMessage.value === message) errorMessage.value = ''
+    }, 4000)
+  }
+}
+
 const stats = computed(() => [
   { label: meta.metrics[0], value: total.value },
   { label: meta.metrics[1], value: rows.value.filter((row) => row.status === meta.statuses[1]).length },
@@ -192,3 +218,15 @@ async function reload() {
 
 onMounted(reload)
 </script>
+
+<style scoped>
+.pending-severity {
+  display: inline-block;
+  background: #e2e8f0;
+  color: #475569;
+  border-radius: 999px;
+  padding: 2px 10px;
+  font-size: 12px;
+  font-weight: 700;
+}
+</style>

@@ -71,6 +71,26 @@ npm run build
   `frontend/src/domain/<模块>.ts`，共享页面不写业务判断。
 - 想回到初始数据：清掉浏览器里 `field-patrol:entries` 这一项，或调用 `resetModule(模块)`。
 
+## 病虫害复测与处置复核
+
+针对手机端「首测 → 线下处置 → 迟到复测」的办理链路，新增独立复核领域，状态存于
+`localStorage` 键 `field-patrol:pest-review`，并镜像到病虫害、植保措施、任务派发台账。
+
+- 统一分级口径：`src/services/business-rules.ts` 中的 `GRADING_RULE_VERSION` 与
+  `SEVERITY_THRESHOLDS` 固化轻/中/重阈值和处置口径，明确中度（百丛500–1500头/病株率5%–15%）
+  与重度（超1500头/病株率≥15%）的处置分界，首测与复测沿用同一版本。
+- 发生记录聚合：核心逻辑在 `src/services/pest-review.ts`，按「作物 + 地块 + 病虫种类 +
+  本次发生编号」归并样本；别处地块的重度样本不会抬高本次风险。
+- 待补不参与建议：复测缺发生程度时归一化为「待补」，工作台与手机端都显式展示，不按轻度兜底。
+- 幂等办理：样本按样本令牌、回执按回执编号去重，同步队列支持 `clientToken`，
+  重试提交同一份样本不会重复形成处置意见，回执只登记一次。
+- 迟到重度：原中度意见标记「已替代」并保留，已执行的中度回执仍可查；自动生成待接手的后续任务，
+  指定具体接手人后在任务派发台账可查。
+- 办理确认可追溯：植保办理确认按「回执 → 复核意见 → 采用样本 → 分级依据（规则版本+阈值）」
+  全链路回溯，见 `src/components/TreatmentTracePanel.vue`。
+- 手机 PWA：`public/desk/` 下的 `pest-review.js` / `pest-review-ui.js` 复用同一存储键和分级口径，
+  离线可用，与工作台数据互通。
+
 ## 工作台使用
 
 移动入口 /desk/index.html。使用 HTTPS 或 localhost 首次在线打开。草稿存于 localStorage，确认的日志存于 IndexedDB。支持定位、离线重开及 JSON 导出，数据按设备及站点保留。

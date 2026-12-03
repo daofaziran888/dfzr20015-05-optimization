@@ -1,4 +1,5 @@
 import { $, list, action, notify } from "./client.js";
+import { initPestReview } from "./pest-review-ui.js";
 const database = new Promise((resolve, reject) => {
   const request = indexedDB.open("field-notebook-v1", 1);
   request.onupgradeneeded = () =>
@@ -115,6 +116,7 @@ action($("export"), "click", async () => {
   setTimeout(() => URL.revokeObjectURL(url), 5000);
 });
 refresh().catch((e) => notify(e.message, true));
+initPestReview();
 if ("serviceWorker" in navigator)
   navigator.serviceWorker
     .register("./sw.js")

@@ -29,4 +29,34 @@
   </div>
   <div id="items"></div>
 </section>
-</main><script type="module" src="./main.js"></script></body></html>
+<section id="pest-review">
+  <h2>病虫害复测与处置复核</h2>
+  <p class="muted">分级口径：<strong id="grading-version"></strong>。复测只与同一作物、地块和本次发生记录比较；缺发生程度按「待补」处理，不按轻度建议。</p>
+  <ul id="severity-thresholds" class="plain-list thresholds"></ul>
+  <form id="pest-sample-form" class="review-form">
+    <label>发生记录编号<input id="pr-occurrence" autocomplete="off" placeholder="留空则按地块+病虫+作物自动归并" /></label>
+    <label>地块编号<input id="pr-plot" required autocomplete="off" placeholder="例如 A02" /></label>
+    <label>种植作物<input id="pr-crop" required autocomplete="off" placeholder="例如 水稻" /></label>
+    <label>病虫种类<input id="pr-pest" required autocomplete="off" placeholder="例如 稻飞虱" /></label>
+    <label>样本类型
+      <select id="pr-kind">
+        <option value="首测">首测</option>
+        <option value="复测">复测</option>
+      </select>
+    </label>
+    <label>测量值<input id="pr-value" autocomplete="off" placeholder="例如 百丛1800头" /></label>
+    <label>发生程度
+      <select id="pr-severity">
+        <option value="">待补（暂不参与建议）</option>
+        <option value="轻度">轻度</option>
+        <option value="中度">中度</option>
+        <option value="重度">重度</option>
+      </select>
+    </label>
+    <label>测量时间<input id="pr-at" type="date" /></label>
+    <label>农技员<input id="pr-inspector" autocomplete="off" /></label>
+    <p><button type="submit">提交样本（重试不重复）</button></p>
+  </form>
+  <div id="pest-reviews"></div>
+</section>
+</main><script type="module" src="./main.js"></script><script type="module" src="./pest-review-ui.js"></script></body></html>

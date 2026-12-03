@@ -9,11 +9,16 @@ import * as growth from '@/domain/growth'
 import * as marker from '@/domain/marker'
 
 describe('pest domain validate', () => {
-  it('缺少必填字段时返回缺失列表', () => {
+  it('缺少必填字段时返回缺失列表（发生程度允许待补）', () => {
     const result = pest.validate({})
     expect(result).toContain('发现日期')
     expect(result).toContain('病虫种类')
-    expect(result).toContain('发生程度')
+    expect(result).not.toContain('发生程度')
+  })
+
+  it('发生程度留空可以通过验证，按「待补」处理', () => {
+    const result = pest.validate({ '发现日期': '2026-07-20', '病虫种类': '稻飞虱', '发生程度': '' })
+    expect(result).toEqual([])
   })
 
   it('有效数据通过验证', () => {
@@ -21,9 +26,10 @@ describe('pest domain validate', () => {
     expect(result).toEqual([])
   })
 
-  it('非法的发生程度被拒绝', () => {
+  it('非法的发生程度被拒绝并提示可留空待补', () => {
     const result = pest.validate({ '发现日期': '2026-07-20', '病虫种类': '蚜虫', '发生程度': '严重' })
-    expect(result).toContain('发生程度（需为：轻度、中度、重度）')
+    expect(result.some((msg) => msg.startsWith('发生程度'))).toBe(true)
+    expect(result[0]).toContain('待补')
   })
 
   it('重度稻飞虱返回紧急威胁和高效化学药剂推荐', () => {
@@ -31,12 +37,22 @@ describe('pest domain validate', () => {
     expect(rec.threat).toBe('紧急')
     expect(rec.recommendations).toContain('高效化学药剂')
     expect(rec.recommendations).toContain('应急处理')
+    expect(rec.pending).toBe(false)
+    expect(rec.gradingVersion).toContain('v2.0')
   })
 
   it('轻度蚜虫返回物理/生物防治', () => {
     const rec = pest.getTreatmentRecommendation({ '病虫种类': '蚜虫', '发生程度': '轻度' })
     expect(rec.threat).toBe('低')
     expect(rec.recommendations).toContain('物理防治')
+  })
+
+  it('发生程度缺失时显示待补，不按轻度产出任何建议', () => {
+    const rec = pest.getTreatmentRecommendation({ '病虫种类': '稻飞虱', '发生程度': '' })
+    expect(rec.severity).toBe('待补')
+    expect(rec.pending).toBe(true)
+    expect(rec.threat).toBe('待评估')
+    expect(rec.recommendations).toEqual([])
   })
 })
 
